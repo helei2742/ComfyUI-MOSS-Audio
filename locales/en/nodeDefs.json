@@ -1,0 +1,19 @@
+{
+  "MossAudioModelLoader": {
+    "display_name": "MOSS-Audio Model Loader",
+    "inputs": {"model": {"name": "model"}},
+    "outputs": {"0": {"name": "moss_pipe"}}
+  },
+  "MossAudioCaption": {
+    "display_name": "MOSS-Audio Caption",
+    "inputs": {
+      "moss_pipe": {"name": "moss_pipe"},
+      "audio": {"name": "audio"},
+      "prompt": {"name": "prompt"},
+      "max_tokens": {"name": "max_tokens"},
+      "temperature": {"name": "temperature", "tooltip": "Set to 0 for greedy decoding."},
+      "max_audio_secs": {"name": "max_audio_secs", "tooltip": "Analyze only the first N seconds."}
+    },
+    "outputs": {"0": {"name": "caption"}}
+  }
+}

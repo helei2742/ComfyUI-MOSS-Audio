@@ -1,0 +1,19 @@
+{
+  "MossAudioModelLoader": {
+    "display_name": "MOSS-Audio 模型加载器",
+    "inputs": {"model": {"name": "模型"}},
+    "outputs": {"0": {"name": "音频理解模型"}}
+  },
+  "MossAudioCaption": {
+    "display_name": "MOSS-Audio 音频理解",
+    "inputs": {
+      "moss_pipe": {"name": "音频理解模型"},
+      "audio": {"name": "音频"},
+      "prompt": {"name": "提示词"},
+      "max_tokens": {"name": "最大输出长度"},
+      "temperature": {"name": "温度", "tooltip": "设为 0 时使用贪心解码。"},
+      "max_audio_secs": {"name": "音频时长上限（秒）", "tooltip": "仅分析音频开头指定的秒数。"}
+    },
+    "outputs": {"0": {"name": "回答"}}
+  }
+}

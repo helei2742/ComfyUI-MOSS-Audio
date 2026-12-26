@@ -1,0 +1,25 @@
+{
+  "1": {
+    "class_type": "LoadAudio",
+    "inputs": {"audio": "sample.wav"}
+  },
+  "2": {
+    "class_type": "MossAudioModelLoader",
+    "inputs": {"model": "MOSS-Audio-4B-Instruct"}
+  },
+  "3": {
+    "class_type": "MossAudioCaption",
+    "inputs": {
+      "moss_pipe": ["2", 0],
+      "audio": ["1", 0],
+      "prompt": "Describe the sounds in this recording.",
+      "max_tokens": 1024,
+      "temperature": 0.0,
+      "max_audio_secs": 60
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {"source": ["3", 0]}
+  }
+}
