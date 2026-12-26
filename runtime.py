@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from safetensors.torch import load_file
 from transformers import Qwen2Tokenizer, StoppingCriteria, StoppingCriteriaList
-from transformers.models.qwen3.modeling_qwen3 import Qwen3RotaryEmbedding
+from transformers.models.qwen3.modeling_qwen3 import Qwen3RMSNorm, Qwen3RotaryEmbedding
 
 from .audio import log_mel, prepare_waveform, prompt_ids
 from .checkpoint import read_json, weight_files
@@ -43,14 +43,31 @@ def load_checkpoint(folder: Path, dtype, interrupt):
 def enable_offload(model):
     from comfy.ops import manual_cast
 
-    # ModelPatcher can page these layers between RAM and VRAM on small GPUs.
+    # Under partial loading any leaf may stay on CPU, including the first
+    # convolution. Let ComfyUI cast every weight on demand.
     for parent in model.modules():
         for name, child in parent.named_children():
-            if type(child) is nn.Linear:
+            if isinstance(child, nn.Linear):
                 layer = manual_cast.Linear(child.in_features, child.out_features,
                                            bias=child.bias is not None, device="meta")
-                layer.weight, layer.bias = child.weight, child.bias
-                setattr(parent, name, layer.eval())
+            elif isinstance(child, nn.Conv2d):
+                layer = manual_cast.Conv2d(
+                    child.in_channels, child.out_channels, child.kernel_size,
+                    stride=child.stride, padding=child.padding, device="meta",
+                )
+            elif isinstance(child, nn.LayerNorm):
+                layer = manual_cast.LayerNorm(child.normalized_shape, eps=child.eps, device="meta")
+            elif isinstance(child, Qwen3RMSNorm):
+                layer = manual_cast.RMSNorm(child.weight.shape, eps=child.variance_epsilon, device="meta")
+            elif isinstance(child, nn.Embedding):
+                layer = manual_cast.Embedding(child.num_embeddings, child.embedding_dim,
+                                              padding_idx=child.padding_idx, device="meta")
+            else:
+                continue
+            layer.weight = child.weight
+            if hasattr(child, "bias"):
+                layer.bias = child.bias
+            setattr(parent, name, layer.eval())
 
 
 class CheckInterrupt(StoppingCriteria):

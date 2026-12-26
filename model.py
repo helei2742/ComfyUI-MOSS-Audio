@@ -110,7 +110,10 @@ class MossAudio(nn.Module):
             for layer, projection, tap in zip(self.text.model.layers, self.deepstack_audio_merger_list, taps):
                 handle = layer.register_forward_hook(inject_audio(mask, projection(tap)))
                 stack.callback(handle.remove)
-            return self.text.generate(
-                inputs_embeds=inputs, attention_mask=torch.ones_like(ids), use_cache=True,
+            generated = self.text.generate(
+                input_ids=ids, inputs_embeds=inputs, attention_mask=torch.ones_like(ids), use_cache=True,
                 pad_token_id=self.text.config.eos_token_id, **kwargs,
             )
+            # Explicit input_ids keep decoding on the inference device even
+            # when ComfyUI has offloaded the embedding table to CPU.
+            return generated[:, ids.size(1):]

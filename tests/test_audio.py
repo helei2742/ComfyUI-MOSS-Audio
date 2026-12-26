@@ -21,6 +21,22 @@ from moss_test.model import MossAudio
 from moss_test.runtime import load_checkpoint, final_answer
 
 
+def tiny_config():
+    return {
+        "audio_config": {
+            "num_mel_bins": 128, "downsample_hidden_size": 4, "d_model": 16,
+            "encoder_layers": 2, "encoder_attention_heads": 2, "encoder_ffn_dim": 32,
+            "layer_norm_eps": 1e-5, "output_dim": 16, "deepstack_encoder_layer_indexes": [0, 1],
+        },
+        "language_config": {
+            "hidden_size": 16, "num_hidden_layers": 2, "num_attention_heads": 2,
+            "num_key_value_heads": 1, "head_dim": 8, "intermediate_size": 32,
+            "vocab_size": 151936, "eos_token_id": 151645,
+        },
+        "adapter_hidden_size": 32,
+    }
+
+
 class Tokenizer:
     def encode(self, s, add_special_tokens):
         return [ord(c) for c in s]
@@ -78,19 +94,7 @@ class CheckpointTests(unittest.TestCase):
     @torch.inference_mode()
     def test_prefill_generation_and_cleanup(self):
         # Exercise the real model path without downloading multi-GB weights.
-        config = {
-            "audio_config": {
-                "num_mel_bins": 128, "downsample_hidden_size": 4, "d_model": 16,
-                "encoder_layers": 2, "encoder_attention_heads": 2, "encoder_ffn_dim": 32,
-                "layer_norm_eps": 1e-5, "output_dim": 16, "deepstack_encoder_layer_indexes": [0, 1],
-            },
-            "language_config": {
-                "hidden_size": 16, "num_hidden_layers": 2, "num_attention_heads": 2,
-                "num_key_value_heads": 1, "head_dim": 8, "intermediate_size": 32,
-                "vocab_size": 151936, "eos_token_id": 151645,
-            },
-            "adapter_hidden_size": 32,
-        }
+        config = tiny_config()
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             (folder / "config.json").write_text(json.dumps(config))
